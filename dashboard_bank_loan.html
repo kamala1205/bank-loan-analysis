@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bank Loan System Analysis Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#080c10;--bg2:#0d1117;--card:#111720;--accent:#00d4ff;--accent2:#00ff9d;--red:#ff4d6d;--yellow:#ffd166;--text:#e8edf2;--muted:#6b7a8d;--border:rgba(0,212,255,0.15);}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;}
+header{background:var(--bg2);border-bottom:1px solid var(--border);padding:1.2rem 2rem;display:flex;justify-content:space-between;align-items:center;}
+.back-btn{font-family:'Space Mono',monospace;font-size:0.7rem;letter-spacing:2px;color:var(--muted);text-decoration:none;transition:color 0.2s;}
+.back-btn:hover{color:var(--accent);}
+.header-title{font-family:'Bebas Neue',sans-serif;font-size:1.8rem;letter-spacing:3px;color:var(--accent);}
+.header-sub{font-family:'Space Mono',monospace;font-size:0.65rem;color:var(--muted);letter-spacing:2px;text-align:right;}
+main{padding:2rem;}
+.filters{display:flex;gap:1rem;margin-bottom:2rem;flex-wrap:wrap;align-items:center;}
+.filter-label{font-family:'Space Mono',monospace;font-size:0.65rem;color:var(--muted);letter-spacing:2px;}
+select{background:var(--card);border:1px solid var(--border);color:var(--text);padding:0.5rem 1rem;border-radius:6px;font-family:'Space Mono',monospace;font-size:0.7rem;cursor:pointer;outline:none;}
+select:focus{border-color:var(--accent);}
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:1.2rem;margin-bottom:2rem;}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.4rem 1.6rem;position:relative;overflow:hidden;}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.kpi.blue::before{background:var(--accent);}
+.kpi.green::before{background:var(--accent2);}
+.kpi.red::before{background:var(--red);}
+.kpi.yellow::before{background:var(--yellow);}
+.kpi-label{font-family:'Space Mono',monospace;font-size:0.6rem;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:0.5rem;}
+.kpi-value{font-family:'Bebas Neue',sans-serif;font-size:2.4rem;line-height:1;margin-bottom:0.3rem;}
+.kpi.blue .kpi-value{color:var(--accent);}
+.kpi.green .kpi-value{color:var(--accent2);}
+.kpi.red .kpi-value{color:var(--red);}
+.kpi.yellow .kpi-value{color:var(--yellow);}
+.kpi-sub{font-size:0.8rem;color:var(--muted);}
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:2rem;}
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.5rem;}
+.chart-card.full{grid-column:1/-1;}
+.chart-title{font-family:'Bebas Neue',sans-serif;font-size:1.1rem;letter-spacing:2px;margin-bottom:1rem;color:var(--text);}
+.chart-wrap{position:relative;height:260px;}
+table{width:100%;border-collapse:collapse;}
+th{font-family:'Space Mono',monospace;font-size:0.6rem;letter-spacing:2px;color:var(--muted);text-transform:uppercase;padding:0.8rem 1rem;border-bottom:1px solid var(--border);text-align:left;}
+td{padding:0.75rem 1rem;border-bottom:1px solid rgba(255,255,255,0.04);font-size:0.85rem;color:var(--text);}
+tr:hover td{background:rgba(0,212,255,0.04);}
+.badge{display:inline-block;padding:0.2rem 0.6rem;border-radius:4px;font-family:'Space Mono',monospace;font-size:0.6rem;letter-spacing:1px;}
+.badge.approved{background:rgba(0,255,157,0.15);color:var(--accent2);}
+.badge.rejected{background:rgba(255,77,109,0.15);color:var(--red);}
+.badge.pending{background:rgba(255,209,102,0.15);color:var(--yellow);}
+.progress-bar-bg{background:rgba(255,255,255,0.08);border-radius:4px;height:6px;margin-top:0.5rem;}
+.progress-bar{height:6px;border-radius:4px;}
+</style>
+</head>
+<body>
+<header>
+  <a href="kamalakanta_portfolio.html" class="back-btn">← Back to Portfolio</a>
+  <div class="header-title">🏦 BANK LOAN ANALYSIS</div>
+  <div class="header-sub">KAMALAKANTA BEHERA<br>DATA ANALYST PROJECT</div>
+</header>
+<main>
+  <div class="filters">
+    <span class="filter-label">Filter by:</span>
+    <select id="loanType" onchange="updateKPIs()">
+      <option value="all">All Loan Types</option>
+      <option value="home">Home Loan</option>
+      <option value="personal">Personal Loan</option>
+      <option value="auto">Auto Loan</option>
+      <option value="business">Business Loan</option>
+    </select>
+    <select id="creditRange" onchange="updateKPIs()">
+      <option value="all">All Credit Scores</option>
+      <option value="excellent">Excellent (750+)</option>
+      <option value="good">Good (650–749)</option>
+      <option value="fair">Fair (550–649)</option>
+      <option value="poor">Poor (&lt;550)</option>
+    </select>
+    <select id="branchFilter" onchange="updateKPIs()">
+      <option value="all">All Branches</option>
+      <option value="bengaluru">Bengaluru</option>
+      <option value="mumbai">Mumbai</option>
+      <option value="delhi">Delhi</option>
+      <option value="hyderabad">Hyderabad</option>
+    </select>
+  </div>
+
+  <div class="kpi-row">
+    <div class="kpi blue"><div class="kpi-label">Total Applications</div><div class="kpi-value" id="kpi1">8,432</div><div class="kpi-sub">Loan applications</div></div>
+    <div class="kpi green"><div class="kpi-label">Approval Rate</div><div class="kpi-value" id="kpi2">62.3%</div><div class="kpi-sub">Applications approved</div></div>
+    <div class="kpi red"><div class="kpi-label">Default Rate</div><div class="kpi-value" id="kpi3">8.7%</div><div class="kpi-sub">Of approved loans</div></div>
+    <div class="kpi yellow"><div class="kpi-label">Avg Loan Amount</div><div class="kpi-value" id="kpi4">₹4.2L</div><div class="kpi-sub">Per application</div></div>
+  </div>
+
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-title">APPROVAL VS REJECTION BY LOAN TYPE</div>
+      <div class="chart-wrap"><canvas id="approvalChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">CREDIT SCORE DISTRIBUTION</div>
+      <div class="chart-wrap"><canvas id="creditChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">MONTHLY LOAN DISBURSEMENT (₹ Lakhs)</div>
+      <div class="chart-wrap"><canvas id="monthlyChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">DEFAULT RISK BY INCOME LEVEL</div>
+      <div class="chart-wrap"><canvas id="riskChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">RECENT LOAN APPLICATIONS</div>
+    <table>
+      <thead><tr><th>Applicant ID</th><th>Loan Type</th><th>Amount</th><th>Credit Score</th><th>Income</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>#LN-4821</td><td>Home Loan</td><td>₹45L</td><td>780</td><td>₹12L/yr</td><td><span class="badge approved">APPROVED</span></td></tr>
+        <tr><td>#LN-4820</td><td>Personal Loan</td><td>₹3.5L</td><td>620</td><td>₹5.4L/yr</td><td><span class="badge rejected">REJECTED</span></td></tr>
+        <tr><td>#LN-4819</td><td>Auto Loan</td><td>₹8L</td><td>710</td><td>₹8.2L/yr</td><td><span class="badge approved">APPROVED</span></td></tr>
+        <tr><td>#LN-4818</td><td>Business Loan</td><td>₹25L</td><td>695</td><td>₹18L/yr</td><td><span class="badge pending">PENDING</span></td></tr>
+        <tr><td>#LN-4817</td><td>Personal Loan</td><td>₹2L</td><td>580</td><td>₹3.8L/yr</td><td><span class="badge rejected">REJECTED</span></td></tr>
+        <tr><td>#LN-4816</td><td>Home Loan</td><td>₹62L</td><td>810</td><td>₹22L/yr</td><td><span class="badge approved">APPROVED</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+
+<script>
+const cfg = {responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#6b7a8d',font:{family:'Space Mono',size:10}}}}};
+
+new Chart(document.getElementById('approvalChart'),{
+  type:'bar',
+  data:{
+    labels:['Home','Personal','Auto','Business','Education'],
+    datasets:[
+      {label:'Approved',data:[72,48,65,58,70],backgroundColor:'rgba(0,255,157,0.7)',borderRadius:4},
+      {label:'Rejected',data:[28,52,35,42,30],backgroundColor:'rgba(255,77,109,0.7)',borderRadius:4}
+    ]
+  },
+  options:{...cfg,scales:{x:{stacked:true,ticks:{color:'#6b7a8d',font:{family:'Space Mono',size:9}},grid:{color:'rgba(255,255,255,0.05)'}},y:{stacked:true,ticks:{color:'#6b7a8d',font:{family:'Space Mono',size:9}},grid:{color:'rgba(255,255,255,0.05)'}}}}
+});
+
+new Chart(document.getElementById('creditChart'),{
+  type:'doughnut',
+  data:{
+    labels:['Excellent 750+','Good 650-749','Fair 550-649','Poor <550'],
+    datasets:[{data:[28,38,24,10],backgroundColor:['rgba(0,255,157,0.8)','rgba(0,212,255,0.8)','rgba(255,209,102,0.8)','rgba(255,77,109,0.8)'],borderWidth:0}]
+  },
+  options:{...cfg,cutout:'60%'}
+});
+
+new Chart(document.getElementById('monthlyChart'),{
+  type:'bar',
+  data:{
+    labels:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+    datasets:[{label:'Disbursed (₹L)',data:[420,380,510,460,490,540,580,560,520,490,430,610],backgroundColor:'rgba(0,212,255,0.6)',borderRadius:4}]
+  },
+  options:{...cfg,scales:{x:{ticks:{color:'#6b7a8d',font:{family:'Space Mono',size:9}},grid:{color:'rgba(255,255,255,0.05)'}},y:{ticks:{color:'#6b7a8d',font:{family:'Space Mono',size:9}},grid:{color:'rgba(255,255,255,0.05)'}}}}
+});
+
+new Chart(document.getElementById('riskChart'),{
+  type:'line',
+  data:{
+    labels:['<2L','2-4L','4-6L','6-10L','10-15L','15L+'],
+    datasets:[{label:'Default Risk %',data:[22,16,11,7,4,2],borderColor:'rgba(255,77,109,0.9)',backgroundColor:'rgba(255,77,109,0.1)',tension:0.4,fill:true,pointRadius:5,pointBackgroundColor:'rgba(255,77,109,0.9)'}]
+  },
+  options:{...cfg,scales:{x:{ticks:{color:'#6b7a8d',font:{family:'Space Mono',size:9}},grid:{color:'rgba(255,255,255,0.05)'}},y:{ticks:{color:'#6b7a8d',font:{family:'Space Mono',size:9}},grid:{color:'rgba(255,255,255,0.05)'}}}}
+});
+
+const kpiData = {
+  all:{k1:'8,432',k2:'62.3%',k3:'8.7%',k4:'₹4.2L'},
+  home:{k1:'2,140',k2:'71.8%',k3:'4.2%',k4:'₹38.5L'},
+  personal:{k1:'3,210',k2:'47.2%',k3:'14.1%',k4:'₹2.8L'},
+  auto:{k1:'1,620',k2:'64.9%',k3:'6.8%',k4:'₹7.4L'},
+  business:{k1:'1,462',k2:'58.1%',k3:'9.3%',k4:'₹18.2L'},
+};
+
+function updateKPIs(){
+  const t=document.getElementById('loanType').value;
+  const d=kpiData[t]||kpiData.all;
+  document.getElementById('kpi1').textContent=d.k1;
+  document.getElementById('kpi2').textContent=d.k2;
+  document.getElementById('kpi3').textContent=d.k3;
+  document.getElementById('kpi4').textContent=d.k4;
+}
+</script>
+</body>
+</html>
